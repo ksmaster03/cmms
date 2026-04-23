@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบตัดเกรดเนื้อโค — มกอช. 6001-2547</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f0f;
+    --bg2: #161818;
+    --bg3: #1e2020;
+    --border: #2a2d2d;
+    --border2: #363a3a;
+    --red: #c94040;
+    --red2: #e05555;
+    --amber: #c4853a;
+    --amber2: #e09948;
+    --green: #3a9463;
+    --green2: #4aad76;
+    --text: #d8d4cc;
+    --text2: #8a8680;
+    --text3: #5a5855;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans Thai', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--red);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: white;
+    letter-spacing: -0.5px;
+  }
+  .logo-text {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.5px;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+  }
+  .header-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Layout */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* Panel */
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text2);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .panel-body { padding: 18px; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1px dashed var(--border2);
+    border-radius: 3px;
+    aspect-ratio: 4/3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg3);
+  }
+  .upload-zone:hover {
+    border-color: var(--red);
+    background: rgba(201,64,64,0.04);
+  }
+  .upload-zone.dragover {
+    border-color: var(--red);
+    background: rgba(201,64,64,0.08);
+  }
+  .upload-icon {
+    width: 48px; height: 48px;
+    border: 1.5px solid var(--border2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 14px;
+    color: var(--text3);
+    font-size: 20px;
+  }
+  .upload-label {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+  .upload-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.5px;
+  }
+  #fileInput { display: none; }
+
+  /* Preview */
+  #preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    top: 0; left: 0;
+    display: none;
+  }
+  #preview.show { display: block; }
+  .preview-overlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.8));
+    padding: 12px 14px 10px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .preview-overlay.show { display: flex; }
+  .preview-filename {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: rgba(255,255,255,0.7);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+  }
+  .btn-change {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--red2);
+    cursor: pointer;
+    background: none;
+    border: none;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .btn-change:hover { color: white; }
+
+  /* API Key input */
+  .field-group {
+    margin-bottom: 14px;
+  }
+  .field-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .field-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 9px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field-input:focus { border-color: var(--border2); }
+  .field-input::placeholder { color: var(--text3); }
+
+  /* Analyze button */
+  .btn-analyze {
+    width: 100%;
+    background: var(--red);
+    border: none;
+    border-radius: 2px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: white;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-analyze:hover:not(:disabled) { background: var(--red2); }
+  .btn-analyze:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-analyze.loading::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    height: 2px;
+    background: rgba(255,255,255,0.5);
+    animation: progress 2s infinite;
+  }
+  @keyframes progress {
+    0% { width: 0; left: 0; }
+    50% { width: 60%; left: 20%; }
+    100% { width: 0; left: 100%; }
+  }
+
+  /* Result panel */
+  #resultPanel { display: none; }
+  #resultPanel.show { display: block; }
+
+  /* Grade display */
+  .grade-display {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .grade-hex {
+    width: 72px; height: 80px;
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .grade-hex svg {
+    position: absolute;
+    top: 0; left: 0;
+  }
+  .grade-hex-text {
+    position: relative;
+    z-index: 1;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    color: white;
+  }
+  .grade-hex-num {
+    font-size: 26px;
+    line-height: 1;
+    display: block;
+  }
+  .grade-info {}
+  .grade-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .grade-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .grade-desc {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* Score bars */
+  .score-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 36px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .score-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .score-bar-track {
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .score-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    text-align: right;
+  }
+
+  /* Criteria table */
+  .crit-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .crit-table th {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .crit-table td {
+    padding: 9px 10px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .crit-table tr:last-child td { border-bottom: none; }
+  .crit-val {
+    font-family: var(--mono);
+    font-weight: 500;
+  }
+  .crit-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .badge-pass { background: rgba(58,148,99,0.15); color: var(--green2); }
+  .badge-warn { background: rgba(196,133,58,0.15); color: var(--amber2); }
+  .badge-fail { background: rgba(201,64,64,0.15); color: var(--red2); }
+
+  /* Confidence meter */
+  .confidence-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+  }
+  .conf-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .conf-track {
+    flex: 1;
+    height: 3px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .conf-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .conf-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+
+  /* Reasoning */
+  .reasoning-box {
+    background: var(--bg3);
+    border-radius: 2px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.7;
+    font-family: var(--mono);
+  }
+
+  /* Status log */
+  .status-log {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    padding: 10px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    flex-shrink: 0;
+  }
+  .status-dot.active {
+    background: var(--amber);
+    animation: blink 1s infinite;
+  }
+  .status-dot.done { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* Error box */
+  .error-box {
+    background: rgba(201,64,64,0.08);
+    border: 1px solid rgba(201,64,64,0.2);
+    border-radius: 2px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--red2);
+    line-height: 1.6;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  /* Info chips at top */
+  .info-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    color: var(--text3);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+  .chip.active {
+    color: var(--amber2);
+    border-color: rgba(196,133,58,0.3);
+  }
+
+  /* Scrollable result */
+  .result-scroll {
+    max-height: 520px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+
+  @media (max-width: 780px) {
+    main { grid-template-columns: 1fr; }
+    .info-bar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">GRD</div>
+    <div>
+      <div class="logo-text">BEEF GRADER</div>
+      <div class="logo-sub">มกอช. 6001-2547</div>
+    </div>
+  </div>
+  <div class="header-badge">DEMO v1.0</div>
+</header>
+
+<main>
+  <div class="info-bar">
+    <div class="chip active">โรงฆ่าสัตว์ / โรงงาน</div>
+    <div class="chip">Online Mode</div>
+    <div class="chip">Claude Vision API</div>
+    <div class="chip">Longissimus dorsi cross-section</div>
+  </div>
+
+  <!-- Left: Upload & Config -->
+  <div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-header">
+        <span class="panel-title">IMAGE INPUT</span>
+      </div>
+      <div class="panel-body">
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept="image/*">
+          <img id="preview" alt="">
+          <div class="upload-icon" id="uploadIcon">⊕</div>
+          <div class="upload-label" id="uploadLabel">อัพโหลดภาพภาคตัดขวางเนื้อ</div>
+          <div class="upload-hint" id="uploadHint">JPEG / PNG / WEBP — MAX 5MB</div>
+          <div class="preview-overlay" id="previewOverlay">
+            <span class="preview-filename" id="previewFilename"></span>
+            <button class="btn-change" onclick="resetImage()">CHANGE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <div class="panel-header">
+        <span class="panel-title">CONFIGURATION</span>
+      </div>
+      <div class="panel-body">
+        <div class="field-group">
+          <label class="field-label" for="apiKey">Anthropic API Key</label>
+          <input class="field-input" type="password" id="apiKey"
+            placeholder="sk-ant-api03-..." autocomplete="off">
+        </div>
+        <div class="field-group" style="margin-bottom:0">
+          <label class="field-label" for="cutType">ส่วนตัด</label>
+          <select class="field-input" id="cutType">
+            <option value="longissimus">Longissimus dorsi (ส่วนหลัง — มาตรฐาน)</option>
+            <option value="ribeye">Ribeye cross-section</option>
+            <option value="sirloin">Sirloin cross-section</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-analyze" id="analyzeBtn" onclick="analyze()" disabled>
+      ANALYZE GRADE
+    </button>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div style="margin-top:10px">
+      <div class="status-log">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">รอภาพและ API Key</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Results -->
+  <div>
+    <!-- Empty state -->
+    <div class="panel" id="emptyPanel">
+      <div class="panel-header">
+        <span class="panel-title">GRADING RESULT</span>
+      </div>
+      <div class="panel-body" style="padding:40px 18px;text-align:center">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">AWAITING ANALYSIS</div>
+        <div style="font-size:12px;color:var(--text3)">อัพโหลดภาพและกด Analyze</div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="panel" id="resultPanel">
+      <div class="panel-header">
+        <span class="panel-title">GRADING RESULT</span>
+        <span class="panel-title" id="resultTimestamp" style="color:var(--text3)"></span>
+      </div>
+
+      <div class="result-scroll">
+        <!-- Grade header -->
+        <div class="grade-display">
+          <div class="grade-hex">
+            <svg width="72" height="80" viewBox="0 0 72 80">
+              <polygon id="gradeHex"
+                points="36,2 70,20 70,60 36,78 2,60 2,20"
+                fill="#c94040" stroke="none"/>
+            </svg>
+            <div class="grade-hex-text">
+              <span>เกรด</span>
+              <span class="grade-hex-num" id="gradeNum">—</span>
+            </div>
+          </div>
+          <div class="grade-info">
+            <div class="grade-label">THAI STANDARD GRADE</div>
+            <div class="grade-name" id="gradeName">—</div>
+            <div class="grade-desc" id="gradeDesc">—</div>
+          </div>
+        </div>
+
+        <!-- Score bars -->
+        <div class="panel-body" style="padding-bottom:12px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px">CRITERIA SCORES</div>
+
+          <div class="score-row">
+            <span class="score-name">Marbling</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar_marbling" style="width:0%;background:#c94040"></div></div>
+            <span class="score-val" id="val_marbling">—</span>
+          </div>
+          <div class="score-row">
+            <span class="score-name">Meat color</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar_meat_color" style="width:0%;background:#c4853a"></div></div>
+            <span class="score-val" id="val_meat_color">—</span>
+          </div>
+          <div class="score-row">
+            <span class="score-name">Fat color</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar_fat_color" style="width:0%;background:#c4853a"></div></div>
+            <span class="score-val" id="val_fat_color">—</span>
+          </div>
+          <div class="score-row">
+            <span class="score-name">Texture fineness</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar_texture" style="width:0%;background:#3a9463"></div></div>
+            <span class="score-val" id="val_texture">—</span>
+          </div>
+          <div class="score-row" style="margin-bottom:0">
+            <span class="score-name">Fat coverage</span>
+            <div class="score-bar-track"><div class="score-bar-fill" id="bar_fat_coverage" style="width:0%;background:#3a9463"></div></div>
+            <span class="score-val" id="val_fat_coverage">—</span>
+          </div>
+        </div>
+
+        <!-- Criteria detail table -->
+        <div style="padding:0 18px 16px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px">CRITERIA DETAIL</div>
+          <table class="crit-table" id="critTable">
+            <thead>
+              <tr>
+                <th>เกณฑ์</th>
+                <th>ค่าที่วัดได้</th>
+                <th>ระดับ</th>
+                <th>ผลลัพธ์</th>
+              </tr>
+            </thead>
+            <tbody id="critBody"></tbody>
+          </table>
+        </div>
+
+        <!-- AI Reasoning -->
+        <div style="padding:0 18px 16px">
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px">AI REASONING</div>
+          <div class="reasoning-box" id="reasoningBox">—</div>
+        </div>
+      </div>
+
+      <!-- Confidence -->
+      <div class="confidence-bar">
+        <span class="conf-label">CONFIDENCE</span>
+        <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+        <span class="conf-val" id="confVal">—</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// === STATE ===
+let imageBase64 = null;
+let imageType = null;
+
+// === UPLOAD ===
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+
+uploadZone.addEventListener('click', () => {
+  if (!imageBase64) fileInput.click();
+});
+uploadZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) loadFile(e.target.files[0]);
+});
+
+function loadFile(file) {
+  if (!file.type.startsWith('image/')) return;
+  if (file.size > 5 * 1024 * 1024) {
+    showError('ไฟล์ใหญ่เกิน 5MB กรุณาย่อขนาดก่อน');
+    return;
+  }
+  imageType = file.type;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    imageBase64 = ev.target.result.split(',')[1];
+    const preview = document.getElementById('preview');
+    preview.src = ev.target.result;
+    preview.classList.add('show');
+    document.getElementById('uploadIcon').style.display = 'none';
+    document.getElementById('uploadLabel').style.display = 'none';
+    document.getElementById('uploadHint').style.display = 'none';
+    document.getElementById('previewOverlay').classList.add('show');
+    document.getElementById('previewFilename').textContent = file.name;
+    checkReady();
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetImage() {
+  imageBase64 = null;
+  const preview = document.getElementById('preview');
+  preview.src = '';
+  preview.classList.remove('show');
+  document.getElementById('uploadIcon').style.display = '';
+  document.getElementById('uploadLabel').style.display = '';
+  document.getElementById('uploadHint').style.display = '';
+  document.getElementById('previewOverlay').classList.remove('show');
+  fileInput.value = '';
+  checkReady();
+}
+
+document.getElementById('apiKey').addEventListener('input', checkReady);
+
+function checkReady() {
+  const ready = !!imageBase64 && !!document.getElementById('apiKey').value.trim();
+  document.getElementById('analyzeBtn').disabled = !ready;
+  if (ready) {
+    setStatus('พร้อมวิเคราะห์', '');
+  } else if (imageBase64) {
+    setStatus('ใส่ API Key', '');
+  } else {
+    setStatus('รอภาพและ API Key', '');
+  }
+}
+
+function setStatus(msg, state) {
+  document.getElementById('statusText').textContent = msg;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot' + (state ? ' ' + state : '');
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = '⚠ ' + msg;
+  box.classList.add('show');
+  setTimeout(() => box.classList.remove('show'), 8000);
+}
+
+// === GRADING SYSTEM ===
+const GRADE_INFO = {
+  '1': { name: 'เกรด 1 (พิเศษ)', desc: 'คุณภาพสูงสุด ลายไขมันมาก เนื้อนุ่มละเอียด', color: '#c94040' },
+  '2': { name: 'เกรด 2 (ดี)', desc: 'คุณภาพดี เหมาะสำหรับตลาดพรีเมียม', color: '#c4853a' },
+  '3': { name: 'เกรด 3 (มาตรฐาน)', desc: 'คุณภาพมาตรฐาน เหมาะสำหรับตลาดทั่วไป', color: '#6b8c4a' },
+  '4': { name: 'เกรด 4 (ต่ำกว่ามาตรฐาน)', desc: 'คุณภาพต่ำ ใช้สำหรับแปรรูปเท่านั้น', color: '#4a7a8a' },
+  'reject': { name: 'ไม่ผ่านเกณฑ์', desc: 'ไม่ผ่านคุณภาพขั้นต่ำ ห้ามจำหน่าย', color: '#444' },
+};
+
+// === ANALYZE ===
+async function analyze() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey || !imageBase64) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.textContent = 'ANALYZING...';
+  document.getElementById('errorBox').classList.remove('show');
+  setStatus('กำลังส่งภาพไปยัง Claude Vision...', 'active');
+
+  const cutType = document.getElementById('cutType').value;
+  const cutName = {
+    longissimus: 'Longissimus dorsi (กล้ามเนื้อหลัง rib 12-13)',
+    ribeye: 'Ribeye',
+    sirloin: 'Sirloin'
+  }[cutType];
+
+  const prompt = `คุณเป็นผู้เชี่ยวชาญด้านการตัดเกรดเนื้อโคตามมาตรฐาน มกอช. 6001-2547 ของประเทศไทย
+
+วิเคราะห์ภาพภาคตัดขวางของเนื้อโค (ส่วน: ${cutName}) แล้วตอบกลับเป็น JSON เท่านั้น ไม่มีข้อความอื่น
+
+เกณฑ์ที่ต้องประเมิน:
+
+1. marbling (ลายไขมันแทรก): คะแนน 1-9
+   - 1-2 = ไม่มีลาย (Practically Devoid)
+   - 3-4 = น้อยมาก (Slight)  
+   - 5-6 = น้อย (Small to Modest)
+   - 7-8 = ปานกลาง (Moderate)
+   - 9 = มาก (Slightly Abundant+)
+
+2. meat_color (สีเนื้อ): คะแนน 1-7
+   - 1 = ชมพูอ่อนมาก
+   - 3-4 = แดงชมพู (เหมาะสมที่สุด)
+   - 6-7 = แดงเข้มมาก (ไม่ดี)
+
+3. fat_color (สีไขมัน): คะแนน 1-7
+   - 1-2 = ขาวนวล (ดีที่สุด)
+   - 3-4 = ขาวครีม (ดี)
+   - 6-7 = เหลืองเข้ม (ไม่ดี)
+
+4. texture (ความละเอียดของเนื้อ): "fine" | "medium" | "coarse"
+   - fine = ละเอียดมาก (ดีที่สุด)
+   - medium = ปานกลาง
+   - coarse = หยาบ (ไม่ดี)
+
+5. fat_coverage (การปกคลุมของไขมันนอก): คะแนน 1-5
+   - 1 = ไม่มีไขมันนอก
+   - 3 = ปกคลุมพอดี (ดี)
+   - 5 = มากเกินไป
+
+6. grade: "1" | "2" | "3" | "4" | "reject"
+   - เกรด 1: marbling ≥7, meat_color 3-4, fat_color ≤3, texture fine
+   - เกรด 2: marbling 5-6, meat_color 2-5, fat_color ≤4, texture fine-medium
+   - เกรด 3: marbling 3-4, meat_color 2-6, fat_color ≤5
+   - เกรด 4: marbling 1-2, คุณภาพต่ำสุดที่รับได้
+   - reject: ผ่านขั้นต่ำไม่ได้ (สี/เนื้อสภาพผิดปกติ)
+
+7. confidence: 0-100 (ความแม่นยำที่คาดว่าจะได้)
+
+8. reasoning: อธิบายสั้นๆ 2-3 ประโยคเป็นภาษาไทย ว่าเห็นอะไรในภาพและทำไมถึงให้เกรดนี้
+
+9. flags: array ของปัญหาที่พบ เช่น ["สีเนื้อเข้มเกิน", "ไขมันเหลืองเล็กน้อย"] หรือ [] ถ้าไม่มีปัญหา
+
+ตอบเฉพาะ JSON นี้เท่านั้น:
+{
+  "marbling": number,
+  "meat_color": number,
+  "fat_color": number,
+  "texture": string,
+  "fat_coverage": number,
+  "grade": string,
+  "confidence": number,
+  "reasoning": string,
+  "flags": array
+}`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: imageType || 'image/jpeg',
+                data: imageBase64
+              }
+            },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const rawText = data.content.map(b => b.text || '').join('').trim();
+
+    let result;
+    try {
+      const cleaned = rawText.replace(/```json|```/g, '').trim();
+      result = JSON.parse(cleaned);
+    } catch {
+      throw new Error('ไม่สามารถ parse ผลลัพธ์ได้ — ' + rawText.slice(0, 80));
+    }
+
+    setStatus('วิเคราะห์สำเร็จ', 'done');
+    renderResult(result);
+
+  } catch (err) {
+    setStatus('เกิดข้อผิดพลาด', 'error');
+    showError(err.message);
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.textContent = 'ANALYZE GRADE';
+    checkReady();
+  }
+}
+
+function renderResult(r) {
+  document.getElementById('emptyPanel').style.display = 'none';
+  const rp = document.getElementById('resultPanel');
+  rp.classList.add('show');
+
+  // Timestamp
+  const now = new Date();
+  document.getElementById('resultTimestamp').textContent =
+    now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  // Grade hex
+  const grade = r.grade || 'reject';
+  const gInfo = GRADE_INFO[grade] || GRADE_INFO['reject'];
+  document.getElementById('gradeHex').setAttribute('fill', gInfo.color);
+  document.getElementById('gradeNum').textContent = grade === 'reject' ? '✕' : grade;
+  document.getElementById('gradeName').textContent = gInfo.name;
+  document.getElementById('gradeDesc').textContent = gInfo.desc;
+
+  // Score bars (normalize to %)
+  function setBar(id, valId, val, max) {
+    const pct = Math.round((val / max) * 100);
+    document.getElementById('bar_' + id).style.width = pct + '%';
+    document.getElementById('val_' + id).textContent = val + '/' + max;
+  }
+  setBar('marbling', 'marbling', r.marbling || 0, 9);
+  setBar('meat_color', 'meat_color', r.meat_color || 0, 7);
+  setBar('fat_color', 'fat_color', r.fat_color || 0, 7);
+
+  const textureMap = { fine: 3, medium: 2, coarse: 1 };
+  const texVal = textureMap[r.texture] || 1;
+  document.getElementById('bar_texture').style.width = (texVal / 3 * 100) + '%';
+  document.getElementById('val_texture').textContent = r.texture || '—';
+
+  setBar('fat_coverage', 'fat_coverage', r.fat_coverage || 0, 5);
+
+  // Criteria table
+  const tbody = document.getElementById('critBody');
+  tbody.innerHTML = '';
+
+  function marblingLevel(v) {
+    if (v >= 7) return { label: 'มาก', cls: 'badge-pass' };
+    if (v >= 5) return { label: 'ปานกลาง', cls: 'badge-pass' };
+    if (v >= 3) return { label: 'น้อย', cls: 'badge-warn' };
+    return { label: 'ไม่มี', cls: 'badge-fail' };
+  }
+  function colorLevel(v, isFat) {
+    if (isFat) {
+      if (v <= 2) return { label: 'ขาวนวล', cls: 'badge-pass' };
+      if (v <= 4) return { label: 'ขาวครีม', cls: 'badge-warn' };
+      return { label: 'เหลืองเข้ม', cls: 'badge-fail' };
+    } else {
+      if (v >= 3 && v <= 4) return { label: 'แดงชมพู', cls: 'badge-pass' };
+      if (v >= 2 && v <= 5) return { label: 'ยอมรับได้', cls: 'badge-warn' };
+      return { label: 'ไม่เหมาะ', cls: 'badge-fail' };
+    }
+  }
+
+  const rows = [
+    ['ลายไขมัน (Marbling)', r.marbling + '/9', marblingLevel(r.marbling)],
+    ['สีเนื้อ (Meat Color)', r.meat_color + '/7', colorLevel(r.meat_color, false)],
+    ['สีไขมัน (Fat Color)', r.fat_color + '/7', colorLevel(r.fat_color, true)],
+    ['ความละเอียด (Texture)', r.texture,
+      r.texture === 'fine' ? { label: 'ละเอียด', cls: 'badge-pass' } :
+      r.texture === 'medium' ? { label: 'ปานกลาง', cls: 'badge-warn' } :
+      { label: 'หยาบ', cls: 'badge-fail' }],
+    ['ไขมันปกคลุม (Fat Coverage)', r.fat_coverage + '/5',
+      r.fat_coverage >= 2 && r.fat_coverage <= 4 ?
+      { label: 'เหมาะสม', cls: 'badge-pass' } :
+      { label: 'ตรวจสอบ', cls: 'badge-warn' }],
+  ];
+
+  // Add flags row if any
+  if (r.flags && r.flags.length > 0) {
+    rows.push(['ข้อสังเกต', r.flags.join(', '), { label: 'มีปัญหา', cls: 'badge-warn' }]);
+  }
+
+  rows.forEach(([name, val, status]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${name}</td>
+      <td class="crit-val">${val}</td>
+      <td>${status.label}</td>
+      <td><span class="crit-badge ${status.cls}">${
+        status.cls === 'badge-pass' ? 'PASS' :
+        status.cls === 'badge-warn' ? 'WARN' : 'FAIL'
+      }</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Reasoning
+  document.getElementById('reasoningBox').textContent = r.reasoning || '—';
+
+  // Confidence
+  const conf = r.confidence || 0;
+  document.getElementById('confFill').style.width = conf + '%';
+  document.getElementById('confFill').style.background =
+    conf >= 80 ? '#3a9463' : conf >= 60 ? '#c4853a' : '#c94040';
+  document.getElementById('confVal').textContent = conf + '%';
+
+  // Scroll to result on mobile
+  rp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+</body>
+</html>
